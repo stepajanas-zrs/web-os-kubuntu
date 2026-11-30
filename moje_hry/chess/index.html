@@ -110,7 +110,9 @@
 <body>
     <div class="hud-top">
         <select id="mode" onchange="resetGame()">
-            <option value="ai">Proti PC (Bílé)</option>
+            <option value="ai-1">PC – Lehká</option>
+            <option value="ai-2" selected>PC – Střední</option>
+            <option value="ai-3">PC – Těžká</option>
             <option value="pvp">2 Hráči</option>
         </select>
         <button onclick="resetGame()">Nová hra</button>
@@ -135,12 +137,11 @@
             <button onclick="finishPromo('n')">♞</button>
         </div>
     </div>
-
-<script>
+    <script>
         const canvas = document.getElementById('boardCanvas');
         const ctx = canvas.getContext('2d');
-        const SQ = 72; // Velikost políčka
-        const PAD = 32; // Rám šachovnice
+        const SQ = 72;
+        const PAD = 32;
 
         const SYMBOLS = {
             w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
@@ -166,7 +167,6 @@
         function drawGame() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // Luxusní mahagonový rám se zlatou linkou
             const frameGrad = ctx.createLinearGradient(0, 0, 640, 640);
             frameGrad.addColorStop(0, '#2a1810');
             frameGrad.addColorStop(1, '#120a06');
@@ -177,7 +177,6 @@
             ctx.lineWidth = 3;
             ctx.strokeRect(PAD - 4, PAD - 4, SQ * 8 + 8, SQ * 8 + 8);
 
-            // Souřadnice kolem desky
             ctx.fillStyle = '#d4af37';
             ctx.font = 'bold 13px sans-serif';
             ctx.textAlign = 'center';
@@ -191,7 +190,6 @@
                 ctx.fillText(rowNum, 624, PAD + i * SQ + SQ / 2);
             }
 
-            // Políčka šachovnice
             for (let r = 0; r < 8; r++) {
                 for (let c = 0; c < 8; c++) {
                     const dr = flipped ? 7 - r : r;
@@ -203,7 +201,6 @@
                     ctx.fillStyle = isLight ? '#e8d8c0' : '#4a3222';
                     ctx.fillRect(x, y, SQ, SQ);
 
-                    // Zvýraznění posledního tahu a výběru
                     if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) {
                         ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
                         ctx.fillRect(x, y, SQ, SQ);
@@ -213,7 +210,6 @@
                         ctx.fillRect(x, y, SQ, SQ);
                     }
 
-                    // Indikátor legálních tahů
                     const move = validMoves.find(m => m.tr === r && m.tc === c);
                     if (move) {
                         ctx.beginPath();
@@ -229,7 +225,6 @@
                         }
                     }
 
-                    // Vykreslení 2.5D figurky se stínem a podstavcem
                     const p = board[r][c];
                     if (p) drawPiece(p, x + SQ / 2, y + SQ / 2);
                 }
@@ -237,7 +232,6 @@
         }
 
         function drawPiece(p, cx, cy) {
-            // Podstavec figurky pro 3D hloubku
             ctx.save();
             ctx.beginPath();
             ctx.ellipse(cx, cy + 20, 22, 10, 0, 0, Math.PI * 2);
@@ -252,7 +246,6 @@
             ctx.lineWidth = 1.5;
             ctx.stroke();
 
-            // Samotná figurka s obrysem
             ctx.font = '50px serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -269,7 +262,6 @@
             ctx.strokeText(SYMBOLS['b'][p.t], cx, cy - 3);
             ctx.restore();
         }
-        // --- ŠACHOVÁ LOGIKA A PRAVIDLA ---
         function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
 
         function getPseudoMoves(bState, r, c, castlingRights) {
@@ -318,12 +310,11 @@
                         }
                     }
                 }
-                // Rošáda
                 if (castlingRights) {
                     const row = p.c === 'w' ? 7 : 0;
                     if (r === row && c === 4) {
                         if (castlingRights[p.c + 'K'] && !bState[row][5] && !bState[row][6]) moves.push({ fr: r, fc: c, tr: row, tc: 6, castle: 'K' });
-                        if (castlingRights[p.c + 'Q'] && !bState[row][3] && !bState[row][2] && !bState[row][1]) moves.push({ fr: r, fc: c, tr: row, tc: 2, castle: 'Q' });
+                        if (castlingRights[p.c + 'Q'] && !bState[row][1] && !bState[row][2] && !bState[row][3]) moves.push({ fr: r, fc: c, tr: row, tc: 2, castle: 'Q' });
                     }
                 }
             }
@@ -371,10 +362,9 @@
             }
             return all;
         }
-        // --- INTERAKCE, AI A HODINY ---
         canvas.addEventListener('click', (e) => {
             if (gameOver || pendingPromo) return;
-            if (document.getElementById('mode').value === 'ai' && turn === 'b') return;
+            if (document.getElementById('mode').value.startsWith('ai') && turn === 'b') return;
 
             const rect = canvas.getBoundingClientRect();
             const scaleX = canvas.width / rect.width;
@@ -418,14 +408,10 @@
             board[m.tr][m.tc] = p;
             board[m.fr][m.fc] = null;
 
-            // Proměna pěšce
             if (p.t === 'p' && (m.tr === 0 || m.tr === 7)) p.t = promoType;
-
-            // Rošáda - přesun věže
             if (m.castle === 'K') { board[m.tr][5] = board[m.tr][7]; board[m.tr][7] = null; }
             if (m.castle === 'Q') { board[m.tr][3] = board[m.tr][0]; board[m.tr][0] = null; }
 
-            // Aktualizace práv na rošádu
             if (p.t === 'k') { castling[p.c + 'K'] = false; castling[p.c + 'Q'] = false; }
             if (p.t === 'r' && m.fc === 0) castling[p.c + 'Q'] = false;
             if (p.t === 'r' && m.fc === 7) castling[p.c + 'K'] = false;
@@ -438,23 +424,106 @@
             updateStatus();
             drawGame();
 
-            if (!gameOver && document.getElementById('mode').value === 'ai' && turn === 'b') {
-                setTimeout(makeAIMove, 350);
+            if (!gameOver && document.getElementById('mode').value.startsWith('ai') && turn === 'b') {
+                setTimeout(makeAIMove, 250);
+            }
+        }
+
+        const PIECE_VALS = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+
+        function evaluateState(bState) {
+            let score = 0;
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = bState[r][c];
+                    if (p) {
+                        const centerBonus = (3.5 - Math.abs(3.5 - c)) * 4 + (3.5 - Math.abs(3.5 - r)) * 4;
+                        const val = PIECE_VALS[p.t] + centerBonus;
+                        score += p.c === 'b' ? val : -val;
+                    }
+                }
+            }
+            return score;
+        }
+
+        function getSimMoves(bState, color) {
+            let moves = [];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (bState[r][c]?.c === color) {
+                        const pseudo = getPseudoMoves(bState, r, c, null);
+                        for (let m of pseudo) {
+                            const sim = cloneBoard(bState);
+                            sim[m.tr][m.tc] = sim[m.fr][m.fc];
+                            sim[m.fr][m.fc] = null;
+                            if (!isKingInCheck(sim, color)) moves.push(m);
+                        }
+                    }
+                }
+            }
+            return moves;
+        }
+        function minimax(bState, depth, alpha, beta, isMax) {
+            if (depth === 0) return evaluateState(bState);
+            const color = isMax ? 'b' : 'w';
+            const moves = getSimMoves(bState, color);
+
+            if (moves.length === 0) {
+                if (isKingInCheck(bState, color)) return isMax ? -99999 - depth : 99999 + depth;
+                return 0;
+            }
+
+            if (isMax) {
+                let maxEval = -Infinity;
+                for (let m of moves) {
+                    const sim = cloneBoard(bState);
+                    sim[m.tr][m.tc] = sim[m.fr][m.fc];
+                    sim[m.fr][m.fc] = null;
+                    if (sim[m.tr][m.tc].t === 'p' && m.tr === 7) sim[m.tr][m.tc].t = 'q';
+                    const ev = minimax(sim, depth - 1, alpha, beta, false);
+                    maxEval = Math.max(maxEval, ev);
+                    alpha = Math.max(alpha, ev);
+                    if (beta <= alpha) break;
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                for (let m of moves) {
+                    const sim = cloneBoard(bState);
+                    sim[m.tr][m.tc] = sim[m.fr][m.fc];
+                    sim[m.fr][m.fc] = null;
+                    if (sim[m.tr][m.tc].t === 'p' && m.tr === 0) sim[m.tr][m.tc].t = 'q';
+                    const ev = minimax(sim, depth - 1, alpha, beta, true);
+                    minEval = Math.min(minEval, ev);
+                    beta = Math.min(beta, ev);
+                    if (beta <= alpha) break;
+                }
+                return minEval;
             }
         }
 
         function makeAIMove() {
             const moves = getAllLegalMoves('b');
             if (!moves.length) return;
-            const vals = { p: 10, n: 30, b: 32, r: 50, q: 90, k: 900 };
-            let bestScore = -9999, bestMoves = [];
+
+            const mode = document.getElementById('mode').value;
+            const depth = parseInt(mode.split('-')[1]) || 2;
+
+            if (depth === 1 && Math.random() < 0.35) {
+                applyMove(moves[Math.floor(Math.random() * moves.length)]);
+                return;
+            }
+
+            let bestScore = -Infinity, bestMoves = [];
+            moves.sort(() => Math.random() - 0.5);
 
             for (let m of moves) {
-                let score = Math.random() * 4;
-                const target = board[m.tr][m.tc];
-                if (target) score += vals[target.t] * 10;
-                // Bonus za střed
-                score += (3.5 - Math.abs(3.5 - m.tc)) + (3.5 - Math.abs(3.5 - m.tr));
+                const sim = cloneBoard(board);
+                sim[m.tr][m.tc] = sim[m.fr][m.fc];
+                sim[m.fr][m.fc] = null;
+                if (sim[m.tr][m.tc].t === 'p' && m.tr === 7) sim[m.tr][m.tc].t = 'q';
+
+                const score = minimax(sim, depth - 1, -Infinity, Infinity, false);
                 if (score > bestScore) { bestScore = score; bestMoves = [m]; }
                 else if (score === bestScore) bestMoves.push(m);
             }
@@ -495,7 +564,7 @@
 
         function undoMove() {
             if (!history.length) return;
-            const steps = (document.getElementById('mode').value === 'ai' && turn === 'w' && history.length >= 2) ? 2 : 1;
+            const steps = (document.getElementById('mode').value.startsWith('ai') && turn === 'w' && history.length >= 2) ? 2 : 1;
             for (let i = 0; i < steps; i++) {
                 const prev = history.pop();
                 if (prev) { board = prev.board; turn = prev.turn; castling = prev.castling; lastMove = prev.lastMove; }
