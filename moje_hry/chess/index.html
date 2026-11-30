@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WebOS Šachy PRO</title>
+    <title>3D Epické Šachy PRO</title>
+    <script src="https://cloudflare.com"></script>
+    <script src="https://cloudflare.com"></script>
+    <script src="https://jsdelivr.net"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -13,506 +16,550 @@
             user-select: none;
         }
         body {
-            background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
-            color: #f8fafc;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
             overflow: hidden;
+            background-color: #0b0e14;
+            color: #e2e8f0;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
         }
         .hud-top {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
             display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
             gap: 10px;
-            margin-bottom: 12px;
-            background: rgba(15, 23, 42, 0.85);
-            padding: 8px 16px;
-            border-radius: 12px;
-            border: 1px solid rgba(251, 191, 36, 0.3);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            padding: 12px 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
         }
         select, button {
-            background: #1e293b;
+            background: rgba(30, 41, 59, 0.9);
             color: #f8fafc;
             border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 6px 12px;
+            padding: 8px 14px;
             border-radius: 8px;
-            font-size: 0.85rem;
-            font-weight: 600;
+            font-size: 0.9rem;
+            font-weight: 500;
             cursor: pointer;
-            transition: 0.2s;
+            transition: all 0.2s ease;
         }
         select:hover, button:hover {
             background: #d97706;
-            border-color: #fbbf24;
+            border-color: #f59e0b;
         }
-        canvas {
-            border-radius: 12px;
-            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(217, 119, 6, 0.4);
-            cursor: pointer;
-            max-width: 92vw;
-            max-height: 72vh;
-        }
-        .hud-bottom {
+        .hud-status {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
             display: flex;
             align-items: center;
             gap: 16px;
-            margin-top: 12px;
             background: rgba(15, 23, 42, 0.85);
-            padding: 8px 20px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            padding: 12px 22px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
         }
         .clock {
             font-variant-numeric: tabular-nums;
+            font-size: 1.15rem;
             font-weight: 700;
-            font-size: 1rem;
-            padding: 4px 10px;
-            border-radius: 6px;
-            background: rgba(0, 0, 0, 0.4);
-            color: #94a3b8;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.08);
         }
         .clock.active {
+            border-color: #f59e0b;
             color: #fbbf24;
-            border: 1px solid #f59e0b;
-            box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
         }
-        #status {
+        #status-text {
+            font-size: 1.05rem;
             font-weight: 600;
-            font-size: 0.95rem;
-            min-width: 170px;
+            min-width: 180px;
             text-align: center;
         }
-        #promo-modal {
+        #promotion-modal {
             display: none;
             position: fixed;
             inset: 0;
+            z-index: 50;
             background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(6px);
             align-items: center;
             justify-content: center;
-            z-index: 20;
         }
-        .promo-box {
+        .modal-card {
             background: #1e293b;
-            padding: 20px;
-            border-radius: 14px;
-            border: 1px solid #fbbf24;
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
             text-align: center;
         }
-        .promo-box button {
-            font-size: 1.4rem;
-            margin: 8px 4px 0;
-            padding: 8px 14px;
+        .modal-card h3 {
+            margin-bottom: 16px;
+            color: #fbbf24;
+        }
+        .promo-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        .promo-buttons button {
+            font-size: 1.1rem;
+            padding: 10px 16px;
+        }
+        .hint {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            font-size: 0.82rem;
+            color: rgba(255, 255, 255, 0.5);
+            pointer-events: none;
         }
     </style>
 </head>
 <body>
+    <div id="canvas-container"></div>
+
     <div class="hud-top">
-        <select id="mode" onchange="resetGame()">
-            <option value="ai">Proti PC (Bílé)</option>
-            <option value="pvp">2 Hráči</option>
+        <select id="gameMode" onchange="resetGame()">
+            <option value="ai-easy">Proti PC (Lehká)</option>
+            <option value="ai-hard" selected>Proti PC (Těžká)</option>
+            <option value="pvp">2 Hráči (Lokálně)</option>
         </select>
         <button onclick="resetGame()">Nová hra</button>
         <button onclick="undoMove()">Zpět tah</button>
-        <button onclick="flipBoard()">Otočit desku</button>
+        <button onclick="flipCamera()">Otočit pohled</button>
     </div>
 
-    <canvas id="boardCanvas" width="640" height="640"></canvas>
+    <div class="hint">Levé tlačítko: výběr / tah | Pravé tlačítko: otáčení kamery | Kolečko: přiblížení</div>
 
-    <div class="hud-bottom">
+    <div class="hud-status">
         <div id="clock-w" class="clock active">Bílý: 10:00</div>
-        <div id="status">Na tahu je Bílý</div>
+        <div id="status-text">Na tahu je Bílý</div>
         <div id="clock-b" class="clock">Černý: 10:00</div>
     </div>
 
-    <div id="promo-modal">
-        <div class="promo-box">
-            <div>Vyber proměnu pěšce</div>
-            <button onclick="finishPromo('q')">♛</button>
-            <button onclick="finishPromo('r')">♜</button>
-            <button onclick="finishPromo('b')">♝</button>
-            <button onclick="finishPromo('n')">♞</button>
+    <div id="promotion-modal">
+        <div class="modal-card">
+            <h3>Vyber novou figurku</h3>
+            <div class="promo-buttons">
+                <button onclick="completePromotion('q')">♛ Dáma</button>
+                <button onclick="completePromotion('r')">♜ Věž</button>
+                <button onclick="completePromotion('b')">♝ Střelec</button>
+                <button onclick="completePromotion('n')">♞ Jezdec</button>
+            </div>
         </div>
     </div>
     <script>
-        const canvas = document.getElementById('boardCanvas');
-        const ctx = canvas.getContext('2d');
-        const SQ = 72; // Velikost políčka
-        const PAD = 32; // Rám šachovnice
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b0e14);
+        scene.fog = new THREE.FogExp2(0x0b0e14, 0.028);
 
-        const SYMBOLS = {
-            w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
-            b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
-        };
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 10.5, 11.5);
 
-        let board = [], turn = 'w', selected = null, validMoves = [];
-        let history = [], flipped = false, lastMove = null, pendingPromo = null;
-        let castling = { wK: true, wQ: true, bK: true, bQ: true };
-        let timeW = 600, timeB = 600, timer = null, gameOver = false;
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        container.appendChild(renderer.domElement);
 
-        function initBoard() {
-            const back = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
-            board = Array.from({ length: 8 }, () => Array(8).fill(null));
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.08;
+        controls.minDistance = 6;
+        controls.maxDistance = 22;
+        controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+
+        // Osvětlení
+        scene.add(new THREE.AmbientLight(0xdbeafe, 0.45));
+        const mainLight = new THREE.DirectionalLight(0xfff7ed, 1.3);
+        mainLight.position.set(7, 15, 8);
+        mainLight.castShadow = true;
+        mainLight.shadow.mapSize.set(2048, 2048);
+        mainLight.shadow.camera.near = 2;
+        mainLight.shadow.camera.far = 35;
+        mainLight.shadow.camera.left = -7;
+        mainLight.shadow.camera.right = 7;
+        mainLight.shadow.camera.top = 7;
+        mainLight.shadow.camera.bottom = -7;
+        mainLight.shadow.bias = -0.0005;
+        scene.add(mainLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.5);
+        rimLight.position.set(-8, 6, -8);
+        scene.add(rimLight);
+
+        // Materiály
+        const whitePieceMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.15 });
+        const blackPieceMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25, metalness: 0.45 });
+        const lightSquareMat = new THREE.MeshStandardMaterial({ color: 0xe2d1b3, roughness: 0.35, metalness: 0.05 });
+        const darkSquareMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.4, metalness: 0.1 });
+        const boardFrameMat = new THREE.MeshStandardMaterial({ color: 0x17100b, roughness: 0.3, metalness: 0.35 });
+        const goldAccentMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.25, metalness: 0.85 });
+
+        // 3D Šachovnice
+        const boardGroup = new THREE.Group();
+        scene.add(boardGroup);
+
+        const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.45, 9.2), boardFrameMat);
+        frameMesh.position.y = -0.25;
+        frameMesh.receiveShadow = true;
+        boardGroup.add(frameMesh);
+
+        const trimMesh = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.47, 8.2), goldAccentMat);
+        trimMesh.position.y = -0.245;
+        boardGroup.add(trimMesh);
+
+        const highlightMeshes = [];
+        for (let r = 0; r < 8; r++) {
             for (let c = 0; c < 8; c++) {
-                board[0][c] = { t: back[c], c: 'b' };
-                board[1][c] = { t: 'p', c: 'b' };
-                board[6][c] = { t: 'p', c: 'w' };
-                board[7][c] = { t: back[c], c: 'w' };
+                const sqName = String.fromCharCode(97 + c) + (8 - r);
+                const sqMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1), (r + c) % 2 === 0 ? lightSquareMat : darkSquareMat);
+                sqMesh.position.set(c - 3.5, 0, r - 3.5);
+                sqMesh.receiveShadow = true;
+                sqMesh.userData = { square: sqName };
+                boardGroup.add(sqMesh);
             }
         }
 
-        function drawGame() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            // Luxusní mahagonový rám se zlatou linkou
-            const frameGrad = ctx.createLinearGradient(0, 0, 640, 640);
-            frameGrad.addColorStop(0, '#2a1810');
-            frameGrad.addColorStop(1, '#120a06');
-            ctx.fillStyle = frameGrad;
-            ctx.fillRect(0, 0, 640, 640);
-
-            ctx.strokeStyle = '#d97706';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(PAD - 4, PAD - 4, SQ * 8 + 8, SQ * 8 + 8);
-
-            // Souřadnice kolem desky
-            ctx.fillStyle = '#d4af37';
-            ctx.font = 'bold 13px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            for (let i = 0; i < 8; i++) {
-                const colChar = String.fromCharCode(97 + (flipped ? 7 - i : i));
-                const rowNum = flipped ? i + 1 : 8 - i;
-                ctx.fillText(colChar, PAD + i * SQ + SQ / 2, 16);
-                ctx.fillText(colChar, PAD + i * SQ + SQ / 2, 624);
-                ctx.fillText(rowNum, 16, PAD + i * SQ + SQ / 2);
-                ctx.fillText(rowNum, 624, PAD + i * SQ + SQ / 2);
-            }
-
-            // Políčka šachovnice
-            for (let r = 0; r < 8; r++) {
-                for (let c = 0; c < 8; c++) {
-                    const dr = flipped ? 7 - r : r;
-                    const dc = flipped ? 7 - c : c;
-                    const x = PAD + dc * SQ;
-                    const y = PAD + dr * SQ;
-                    const isLight = (r + c) % 2 === 0;
-
-                    ctx.fillStyle = isLight ? '#e8d8c0' : '#4a3222';
-                    ctx.fillRect(x, y, SQ, SQ);
-
-                    // Zvýraznění posledního tahu a výběru
-                    if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) {
-                        ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
-                        ctx.fillRect(x, y, SQ, SQ);
-                    }
-                    if (selected && selected.r === r && selected.c === c) {
-                        ctx.fillStyle = 'rgba(251, 191, 36, 0.55)';
-                        ctx.fillRect(x, y, SQ, SQ);
-                    }
-
-                    // Indikátor legálních tahů
-                    const move = validMoves.find(m => m.tr === r && m.tc === c);
-                    if (move) {
-                        ctx.beginPath();
-                        if (board[r][c]) {
-                            ctx.arc(x + SQ / 2, y + SQ / 2, SQ * 0.4, 0, Math.PI * 2);
-                            ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
-                            ctx.lineWidth = 4;
-                            ctx.stroke();
-                        } else {
-                            ctx.arc(x + SQ / 2, y + SQ / 2, 11, 0, Math.PI * 2);
-                            ctx.fillStyle = 'rgba(16, 185, 129, 0.8)';
-                            ctx.fill();
-                        }
-                    }
-
-                    // Vykreslení 2.5D figurky se stínem a podstavcem
-                    const p = board[r][c];
-                    if (p) drawPiece(p, x + SQ / 2, y + SQ / 2);
-                }
-            }
-        }
-
-        function drawPiece(p, cx, cy) {
-            // Podstavec figurky pro 3D hloubku
-            ctx.save();
-            ctx.beginPath();
-            ctx.ellipse(cx, cy + 20, 22, 10, 0, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.ellipse(cx, cy + 17, 20, 9, 0, 0, Math.PI * 2);
-            ctx.fillStyle = p.c === 'w' ? '#cbd5e1' : '#0f172a';
-            ctx.fill();
-            ctx.strokeStyle = '#d97706';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            // Samotná figurka s obrysem
-            ctx.font = '50px serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-            ctx.shadowBlur = 6;
-            ctx.shadowOffsetY = 4;
-
-            ctx.fillStyle = p.c === 'w' ? '#ffffff' : '#1e293b';
-            ctx.fillText(SYMBOLS['b'][p.t], cx, cy - 3);
-
-            ctx.shadowColor = 'transparent';
-            ctx.strokeStyle = p.c === 'w' ? '#334155' : '#f59e0b';
-            ctx.lineWidth = 1.2;
-            ctx.strokeText(SYMBOLS['b'][p.t], cx, cy - 3);
-            ctx.restore();
-        }
-        // --- ŠACHOVÁ LOGIKA A PRAVIDLA ---
-        function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
-
-        function getPseudoMoves(bState, r, c, castlingRights) {
-            const p = bState[r][c];
-            if (!p) return [];
-            const moves = [], dir = p.c === 'w' ? -1 : 1, opp = p.c === 'w' ? 'b' : 'w';
-
-            const addSlide = (dr, dc) => {
-                let nr = r + dr, nc = c + dc;
-                while (inBounds(nr, nc)) {
-                    if (!bState[nr][nc]) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
-                    else {
-                        if (bState[nr][nc].c === opp) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
-                        break;
-                    }
-                    nr += dr; nc += dc;
-                }
+        // Generátor 3D figurek
+        function createPieceMesh(type, color) {
+            const group = new THREE.Group();
+            const mat = color === 'w' ? whitePieceMat : blackPieceMat;
+            const makeLathe = (points) => {
+                const geo = new THREE.LatheGeometry(points.map(p => new THREE.Vector2(p[0], p[1])), 32);
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                return mesh;
             };
 
-            if (p.t === 'p') {
-                if (inBounds(r + dir, c) && !bState[r + dir][c]) {
-                    moves.push({ fr: r, fc: c, tr: r + dir, tc: c });
-                    const startRow = p.c === 'w' ? 6 : 1;
-                    if (r === startRow && !bState[r + dir * 2][c]) moves.push({ fr: r, fc: c, tr: r + dir * 2, tc: c });
+            if (type === 'p') {
+                group.add(makeLathe([[0,0], [0.36,0], [0.36,0.08], [0.28,0.16], [0.22,0.22], [0.14,0.55], [0.22,0.62], [0.13,0.68], [0,0.68]]));
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 24, 24), mat);
+                head.position.y = 0.84;
+                head.castShadow = true;
+                group.add(head);
+            } else if (type === 'r') {
+                group.add(makeLathe([[0,0], [0.4,0], [0.4,0.1], [0.3,0.2], [0.24,0.75], [0.34,0.85], [0.34,1.05], [0.22,1.05], [0.22,0.92], [0,0.92]]));
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2;
+                    const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.12), mat);
+                    tooth.position.set(Math.cos(a) * 0.27, 1.08, Math.sin(a) * 0.27);
+                    tooth.rotation.y = -a;
+                    tooth.castShadow = true;
+                    group.add(tooth);
                 }
-                for (let dc of [-1, 1]) {
-                    if (inBounds(r + dir, c + dc) && bState[r + dir][c + dc]?.c === opp) {
-                        moves.push({ fr: r, fc: c, tr: r + dir, tc: c + dc });
-                    }
-                }
-            } else if (p.t === 'n') {
-                for (let [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
-                    if (inBounds(r + dr, c + dc) && bState[r + dr][c + dc]?.c !== p.c) moves.push({ fr: r, fc: c, tr: r + dr, tc: c + dc });
-                }
-            } else if (p.t === 'b') {
-                [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(d => addSlide(...d));
-            } else if (p.t === 'r') {
-                [[-1,0],[1,0],[0,-1],[0,1]].forEach(d => addSlide(...d));
-            } else if (p.t === 'q') {
-                [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]].forEach(d => addSlide(...d));
-            } else if (p.t === 'k') {
-                for (let dr = -1; dr <= 1; dr++) {
-                    for (let dc = -1; dc <= 1; dc++) {
-                        if ((dr || dc) && inBounds(r + dr, c + dc) && bState[r + dr][c + dc]?.c !== p.c) {
-                            moves.push({ fr: r, fc: c, tr: r + dr, tc: c + dc });
+            } else if (type === 'n') {
+                group.add(makeLathe([[0,0], [0.4,0], [0.4,0.1], [0.3,0.22], [0.26,0.35], [0,0.35]]));
+                const s = new THREE.Shape();
+                s.moveTo(-0.18, 0.32); s.lineTo(0.2, 0.32); s.quadraticCurveTo(0.24, 0.65, 0.1, 0.92);
+                s.lineTo(0.28, 0.82); s.lineTo(0.32, 0.94); s.lineTo(0.08, 1.18); s.lineTo(0.04, 1.28);
+                s.lineTo(-0.04, 1.18); s.quadraticCurveTo(-0.26, 1.0, -0.22, 0.55); s.closePath();
+                const horseGeo = new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelSegments: 4, steps: 1, bevelSize: 0.04, bevelThickness: 0.04 });
+                horseGeo.center();
+                const horse = new THREE.Mesh(horseGeo, mat);
+                horse.position.y = 0.78;
+                if (color === 'b') horse.rotation.y = Math.PI;
+                horse.castShadow = true;
+                group.add(horse);
+            } else if (type === 'b') {
+                group.add(makeLathe([[0,0], [0.38,0], [0.38,0.09], [0.28,0.18], [0.18,0.75], [0.26,0.82], [0.16,0.88], [0.22,1.05], [0.12,1.24], [0,1.3]]));
+                const tip = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), mat);
+                tip.position.y = 1.35;
+                tip.castShadow = true;
+                group.add(tip);
+            } else if (type === 'q') {
+                group.add(makeLathe([[0,0], [0.42,0], [0.42,0.1], [0.31,0.2], [0.19,0.95], [0.3,1.02], [0.2,1.08], [0.28,1.32], [0.15,1.36], [0,1.36]]));
+                const ball = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), goldAccentMat);
+                ball.position.y = 1.44;
+                ball.castShadow = true;
+                group.add(ball);
+            } else if (type === 'k') {
+                group.add(makeLathe([[0,0], [0.44,0], [0.44,0.11], [0.32,0.22], [0.2,1.05], [0.32,1.12], [0.21,1.18], [0.29,1.42], [0,1.45]]));
+                const cV = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.24, 0.07), goldAccentMat);
+                cV.position.y = 1.56; cV.castShadow = true;
+                const cH = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.07, 0.07), goldAccentMat);
+                cH.position.y = 1.58; cH.castShadow = true;
+                group.add(cV, cH);
+            }
+            return group;
+        }
+        // --- HERNÍ LOGIKA, OVLÁDÁNÍ A AI ---
+        const game = new Chess();
+        let pieceMeshes = {};
+        let selectedSquare = null;
+        let possibleMoves = [];
+        let pendingPromotionMove = null;
+        let activeAnimations = [];
+        let timeWhite = 600, timeBlack = 600, timerInterval = null;
+
+        function squareToWorld(sq) {
+            return new THREE.Vector3(sq.charCodeAt(0) - 97 - 3.5, 0.05, 8 - parseInt(sq) - 3.5);
+        }
+
+        function syncBoardPieces(animateMove = null) {
+            Object.values(pieceMeshes).forEach(m => scene.remove(m));
+            pieceMeshes = {};
+            const board = game.board();
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = board[r][c];
+                    if (p) {
+                        const sq = String.fromCharCode(97 + c) + (8 - r);
+                        const mesh = createPieceMesh(p.type, p.color);
+                        const targetPos = squareToWorld(sq);
+                        mesh.position.copy(targetPos);
+                        mesh.userData = { square: sq };
+                        scene.add(mesh);
+                        pieceMeshes[sq] = mesh;
+                        if (animateMove && animateMove.to === sq) {
+                            const startPos = squareToWorld(animateMove.from);
+                            mesh.position.copy(startPos);
+                            activeAnimations.push({ mesh, start: startPos, end: targetPos, progress: 0 });
                         }
                     }
                 }
-                // Rošáda
-                if (castlingRights) {
-                    const row = p.c === 'w' ? 7 : 0;
-                    if (r === row && c === 4) {
-                        if (castlingRights[p.c + 'K'] && !bState[row][5] && !bState[row][6]) moves.push({ fr: r, fc: c, tr: row, tc: 6, castle: 'K' });
-                        if (castlingRights[p.c + 'Q'] && !bState[row][3] && !bState[row][2] && !bState[row][1]) moves.push({ fr: r, fc: c, tr: row, tc: 2, castle: 'Q' });
+            }
+            updateHighlights();
+            updateStatus();
+        }
+
+        function updateHighlights() {
+            highlightMeshes.forEach(m => scene.remove(m));
+            highlightMeshes.length = 0;
+            const addMarker = (sq, colorHex, isRing = false) => {
+                const pos = squareToWorld(sq);
+                const geo = isRing ? new THREE.RingGeometry(0.32, 0.42, 32) : new THREE.CircleGeometry(0.18, 24);
+                const marker = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+                marker.rotation.x = -Math.PI / 2;
+                marker.position.set(pos.x, 0.06, pos.z);
+                scene.add(marker);
+                highlightMeshes.push(marker);
+            };
+            if (selectedSquare) addMarker(selectedSquare, 0xfbbf24, true);
+            possibleMoves.forEach(m => addMarker(m.to, m.captured ? 0xef4444 : 0x10b981, !!m.captured));
+        }
+
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        window.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 || game.game_over() || pendingPromotionMove) return;
+            if (document.getElementById('gameMode').value.startsWith('ai') && game.turn() === 'b') return;
+
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(scene.children, true);
+
+            for (let hit of intersects) {
+                let obj = hit.object;
+                while (obj) {
+                    if (obj.userData && obj.userData.square) {
+                        handleSquareSelect(obj.userData.square);
+                        return;
                     }
+                    obj = obj.parent;
                 }
             }
-            return moves;
-        }
-
-        function cloneBoard(bState) { return bState.map(row => row.map(cell => cell ? { ...cell } : null)); }
-
-        function isKingInCheck(bState, color) {
-            let kr = -1, kc = -1;
-            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (bState[r][c]?.t === 'k' && bState[r][c]?.c === color) { kr = r; kc = c; }
-            const opp = color === 'w' ? 'b' : 'w';
-            for (let r = 0; r < 8; r++) {
-                for (let c = 0; c < 8; c++) {
-                    if (bState[r][c]?.c === opp) {
-                        if (getPseudoMoves(bState, r, c, null).some(m => m.tr === kr && m.tc === kc)) return true;
-                    }
-                }
-            }
-            return false;
-        }
-
-        function getLegalMovesForPiece(r, c) {
-            const p = board[r][c];
-            if (!p || p.c !== turn) return [];
-            return getPseudoMoves(board, r, c, castling).filter(m => {
-                if (m.castle && isKingInCheck(board, turn)) return false;
-                const sim = cloneBoard(board);
-                sim[m.tr][m.tc] = sim[m.fr][m.fc];
-                sim[m.fr][m.fc] = null;
-                return !isKingInCheck(sim, turn);
-            });
-        }
-
-        function getAllLegalMoves(color) {
-            let all = [];
-            for (let r = 0; r < 8; r++) {
-                for (let c = 0; c < 8; c++) {
-                    if (board[r][c]?.c === color) {
-                        const savedTurn = turn; turn = color;
-                        all.push(...getLegalMovesForPiece(r, c));
-                        turn = savedTurn;
-                    }
-                }
-            }
-            return all;
-        }
-        // --- INTERAKCE, AI A HODINY ---
-        canvas.addEventListener('click', (e) => {
-            if (gameOver || pendingPromo) return;
-            if (document.getElementById('mode').value === 'ai' && turn === 'b') return;
-
-            const rect = canvas.getBoundingClientRect();
-            const scaleX = canvas.width / rect.width;
-            const scaleY = canvas.height / rect.height;
-            const x = (e.clientX - rect.left) * scaleX - PAD;
-            const y = (e.clientY - rect.top) * scaleY - PAD;
-
-            let c = Math.floor(x / SQ), r = Math.floor(y / SQ);
-            if (!inBounds(r, c)) return;
-            if (flipped) { r = 7 - r; c = 7 - c; }
-
-            const move = validMoves.find(m => m.tr === r && m.tc === c);
-            if (move) {
-                if (board[move.fr][move.fc].t === 'p' && (move.tr === 0 || move.tr === 7)) {
-                    pendingPromo = move;
-                    document.getElementById('promo-modal').style.display = 'flex';
-                    return;
-                }
-                applyMove(move);
-            } else if (board[r][c]?.c === turn) {
-                selected = { r, c };
-                validMoves = getLegalMovesForPiece(r, c);
-            } else {
-                selected = null;
-                validMoves = [];
-            }
-            drawGame();
         });
 
-        function finishPromo(pieceType) {
-            document.getElementById('promo-modal').style.display = 'none';
-            if (pendingPromo) {
-                applyMove(pendingPromo, pieceType);
-                pendingPromo = null;
+        function handleSquareSelect(square) {
+            if (selectedSquare) {
+                const targetMove = possibleMoves.find(m => m.to === square);
+                if (targetMove) {
+                    if (targetMove.flags.includes('p')) {
+                        pendingPromotionMove = { from: selectedSquare, to: square };
+                        document.getElementById('promotion-modal').style.display = 'flex';
+                        return;
+                    }
+                    executeMove({ from: selectedSquare, to: square });
+                    return;
+                }
+            }
+            const piece = game.get(square);
+            if (piece && piece.color === game.turn()) {
+                selectedSquare = square;
+                possibleMoves = game.moves({ square, verbose: true });
+            } else {
+                selectedSquare = null;
+                possibleMoves = [];
+            }
+            updateHighlights();
+        }
+        function completePromotion(pieceType) {
+            document.getElementById('promotion-modal').style.display = 'none';
+            if (pendingPromotionMove) {
+                executeMove({ from: pendingPromotionMove.from, to: pendingPromotionMove.to, promotion: pieceType });
+                pendingPromotionMove = null;
             }
         }
 
-        function applyMove(m, promoType = 'q') {
-            history.push({ board: cloneBoard(board), turn, castling: { ...castling }, lastMove });
-            const p = board[m.fr][m.fc];
-            board[m.tr][m.tc] = p;
-            board[m.fr][m.fc] = null;
-
-            // Proměna pěšce
-            if (p.t === 'p' && (m.tr === 0 || m.tr === 7)) p.t = promoType;
-
-            // Rošáda - přesun věže
-            if (m.castle === 'K') { board[m.tr][5] = board[m.tr][7]; board[m.tr][7] = null; }
-            if (m.castle === 'Q') { board[m.tr][3] = board[m.tr][0]; board[m.tr][0] = null; }
-
-            // Aktualizace práv na rošádu
-            if (p.t === 'k') { castling[p.c + 'K'] = false; castling[p.c + 'Q'] = false; }
-            if (p.t === 'r' && m.fc === 0) castling[p.c + 'Q'] = false;
-            if (p.t === 'r' && m.fc === 7) castling[p.c + 'K'] = false;
-
-            lastMove = m;
-            selected = null;
-            validMoves = [];
-            turn = turn === 'w' ? 'b' : 'w';
-            startClock();
-            updateStatus();
-            drawGame();
-
-            if (!gameOver && document.getElementById('mode').value === 'ai' && turn === 'b') {
-                setTimeout(makeAIMove, 350);
+        function executeMove(moveObj) {
+            const move = game.move(moveObj);
+            if (!move) return;
+            selectedSquare = null;
+            possibleMoves = [];
+            startClockIfNeeded();
+            syncBoardPieces(move);
+            if (document.getElementById('gameMode').value.startsWith('ai') && !game.game_over() && game.turn() === 'b') {
+                setTimeout(makeAIMove, 450);
             }
+        }
+
+        // Šachová AI (Minimax)
+        const pieceWeights = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+        function evaluateBoard() {
+            let total = 0;
+            const b = game.board();
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = b[r][c];
+                    if (p) {
+                        const centerBonus = (3.5 - Math.abs(3.5 - c)) + (3.5 - Math.abs(3.5 - r));
+                        const val = pieceWeights[p.type] + centerBonus * 4;
+                        total += p.color === 'b' ? val : -val;
+                    }
+                }
+            }
+            return total;
+        }
+
+        function minimax(depth, alpha, beta, isMax) {
+            if (depth === 0 || game.game_over()) return game.in_checkmate() ? (isMax ? -99999 : 99999) : evaluateBoard();
+            const moves = game.moves();
+            let best = isMax ? -Infinity : Infinity;
+            for (let m of moves) {
+                game.move(m);
+                const ev = minimax(depth - 1, alpha, beta, !isMax);
+                game.undo();
+                if (isMax) { best = Math.max(best, ev); alpha = Math.max(alpha, ev); }
+                else { best = Math.min(best, ev); beta = Math.min(beta, ev); }
+                if (beta <= alpha) break;
+            }
+            return best;
         }
 
         function makeAIMove() {
-            const moves = getAllLegalMoves('b');
+            const moves = game.moves({ verbose: true });
             if (!moves.length) return;
-            const vals = { p: 10, n: 30, b: 32, r: 50, q: 90, k: 900 };
-            let bestScore = -9999, bestMoves = [];
-
-            for (let m of moves) {
-                let score = Math.random() * 4;
-                const target = board[m.tr][m.tc];
-                if (target) score += vals[target.t] * 10;
-                // Bonus za střed
-                score += (3.5 - Math.abs(3.5 - m.tc)) + (3.5 - Math.abs(3.5 - m.tr));
-                if (score > bestScore) { bestScore = score; bestMoves = [m]; }
-                else if (score === bestScore) bestMoves.push(m);
+            let chosen = moves[Math.floor(Math.random() * moves.length)];
+            if (document.getElementById('gameMode').value === 'ai-hard') {
+                let bestVal = -Infinity, bestMoves = [];
+                for (let m of moves) {
+                    game.move(m);
+                    const val = minimax(2, -Infinity, Infinity, false);
+                    game.undo();
+                    if (val > bestVal) { bestVal = val; bestMoves = [m]; }
+                    else if (val === bestVal) bestMoves.push(m);
+                }
+                chosen = bestMoves[Math.floor(Math.random() * bestMoves.length)];
             }
-            applyMove(bestMoves[Math.floor(Math.random() * bestMoves.length)]);
+            syncBoardPieces(game.move(chosen));
         }
 
-        function updateStatus() {
-            const moves = getAllLegalMoves(turn);
-            const inCheck = isKingInCheck(board, turn);
-            const st = document.getElementById('status');
-
-            if (moves.length === 0) {
-                gameOver = true;
-                clearInterval(timer);
-                st.textContent = inCheck ? `ŠACH MAT! Vyhrál ${turn === 'w' ? 'Černý' : 'Bílý'}` : 'PAT! Remíza.';
-            } else {
-                st.textContent = `Na tahu je ${turn === 'w' ? 'Bílý' : 'Černý'}` + (inCheck ? ' (ŠACH!)' : '');
-            }
-            updateClocks();
-        }
-
-        function startClock() {
-            if (timer) return;
-            timer = setInterval(() => {
-                if (gameOver) return clearInterval(timer);
-                if (turn === 'w') { if (--timeW <= 0) { gameOver = true; document.getElementById('status').textContent = 'Čas vypršel! Vyhrál Černý.'; } }
-                else { if (--timeB <= 0) { gameOver = true; document.getElementById('status').textContent = 'Čas vypršel! Vyhrál Bílý.'; } }
-                updateClocks();
+        // Hodiny a ovládací prvky
+        function startClockIfNeeded() {
+            if (timerInterval) return;
+            timerInterval = setInterval(() => {
+                if (game.game_over()) return clearInterval(timerInterval);
+                if (game.turn() === 'w') { if (--timeWhite <= 0) endByTime('Černý'); }
+                else { if (--timeBlack <= 0) endByTime('Bílý'); }
+                updateClocksUI();
             }, 1000);
         }
 
-        function updateClocks() {
+        function endByTime(winner) {
+            clearInterval(timerInterval);
+            document.getElementById('status-text').textContent = `Čas vypršel! Vyhrál ${winner}.`;
+        }
+
+        function updateClocksUI() {
             const fmt = s => `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`;
             const cw = document.getElementById('clock-w'), cb = document.getElementById('clock-b');
-            cw.textContent = `Bílý: ${fmt(timeW)}`; cb.textContent = `Černý: ${fmt(timeB)}`;
-            cw.classList.toggle('active', turn === 'w'); cb.classList.toggle('active', turn === 'b');
+            cw.textContent = `Bílý: ${fmt(timeWhite)}`;
+            cb.textContent = `Černý: ${fmt(timeBlack)}`;
+            cw.classList.toggle('active', game.turn() === 'w');
+            cb.classList.toggle('active', game.turn() === 'b');
+        }
+
+        function updateStatus() {
+            const st = document.getElementById('status-text');
+            if (game.in_checkmate()) st.textContent = `ŠACH MAT! Vyhrál ${game.turn() === 'w' ? 'Černý' : 'Bílý'}.`;
+            else if (game.in_draw()) st.textContent = 'Remíza!';
+            else st.textContent = `Na tahu je ${game.turn() === 'w' ? 'Bílý' : 'Černý'}` + (game.in_check() ? ' (ŠACH!)' : '');
+            updateClocksUI();
+        }
+
+        function resetGame() {
+            game.reset(); selectedSquare = null; possibleMoves = [];
+            clearInterval(timerInterval); timerInterval = null;
+            timeWhite = 600; timeBlack = 600;
+            syncBoardPieces();
         }
 
         function undoMove() {
-            if (!history.length) return;
-            const steps = (document.getElementById('mode').value === 'ai' && turn === 'w' && history.length >= 2) ? 2 : 1;
-            for (let i = 0; i < steps; i++) {
-                const prev = history.pop();
-                if (prev) { board = prev.board; turn = prev.turn; castling = prev.castling; lastMove = prev.lastMove; }
+            game.undo();
+            if (document.getElementById('gameMode').value.startsWith('ai')) game.undo();
+            selectedSquare = null; possibleMoves = [];
+            syncBoardPieces();
+        }
+
+        let flipped = false;
+        function flipCamera() {
+            flipped = !flipped;
+            camera.position.set(0, 10.5, flipped ? -11.5 : 11.5);
+            controls.target.set(0, 0, 0);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            for (let i = activeAnimations.length - 1; i >= 0; i--) {
+                const a = activeAnimations[i];
+                a.progress += 0.08;
+                if (a.progress >= 1) { a.mesh.position.copy(a.end); activeAnimations.splice(i, 1); }
+                else {
+                    a.mesh.position.lerpVectors(a.start, a.end, a.progress);
+                    a.mesh.position.y += Math.sin(a.progress * Math.PI) * 0.85;
+                }
             }
-            selected = null; validMoves = []; gameOver = false;
-            updateStatus(); drawGame();
+            controls.update();
+            renderer.render(scene, camera);
         }
 
-        function flipBoard() { flipped = !flipped; drawGame(); }
-
-        function resetGame() {
-            initBoard(); turn = 'w'; selected = null; validMoves = []; history = []; lastMove = null;
-            castling = { wK: true, wQ: true, bK: true, bQ: true };
-            clearInterval(timer); timer = null; timeW = 600; timeB = 600; gameOver = false;
-            updateStatus(); drawGame();
-        }
-
-        resetGame();
+        syncBoardPieces();
+        animate();
     </script>
 </body>
 </html>
