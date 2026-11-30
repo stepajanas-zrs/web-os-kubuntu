@@ -30,6 +30,7 @@ const HTML_LIST = [
 const PYGAME_LIST = [
   { name: 'snake', path: 'moje_hry/snake/index.html' },
   { name: 'Moje Hra', path: 'moje_hry/snake2/index.html' },
+  { name: 'chess', path: 'moje_hry/chess/index.html' },
   { name: 'folow_block', path: 'html/folow_block/index.html' },
   { name: 'subway', path: 'html/subway/index.html' },
 ];
